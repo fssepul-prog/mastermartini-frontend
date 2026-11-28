@@ -2,6 +2,10 @@ package cl.duoc.mastermartini.navigation
 
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import cl.duoc.mastermartini.ui.screens.PostreDetalleScreen
+import cl.duoc.mastermartini.ui.screens.PostresScreen
+import cl.duoc.mastermartini.viewmodel.PostresViewModel
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -44,7 +48,13 @@ fun AppNavigation(anchoVentana: WindowWidthSizeClass, preferenciasViewModel: Pre
     val usuarioViewModel: UsuarioViewModel = viewModel(factory = UsuarioViewModel.Factory)
     val sesionViewModel: SesionViewModel = viewModel(factory = SesionViewModel.Factory)
     val adminViewModel: AdminCuentasViewModel = viewModel(factory = AdminCuentasViewModel.Factory)
+    val postresViewModel: PostresViewModel = viewModel(factory = PostresViewModel.Factory)
     val sesion by sesionViewModel.sesion.collectAsState()
+
+    val abrirPostre: (String) -> Unit = { id ->
+        postresViewModel.abrir(id)
+        navController.navigate(Rutas.PostreDetalle.ruta)
+    }
 
     // Pestañas de la barra inferior: sin copias repetidas en la pila (Guía 10).
     val irA: (Rutas) -> Unit = { destino ->
@@ -88,7 +98,19 @@ fun AppNavigation(anchoVentana: WindowWidthSizeClass, preferenciasViewModel: Pre
             )
         }
         composable(Rutas.Inicio.ruta) {
-            InicioScreen(contenidoViewModel, nombre = sesion?.cuenta?.nombre.orEmpty(), onIr = irA, onAbrir = abrirDetalle)
+            val postres by postresViewModel.estado.collectAsState()
+            LaunchedEffect(Unit) { postresViewModel.cargar() }
+            InicioScreen(
+                contenidoViewModel, postres, nombre = sesion?.cuenta?.nombre.orEmpty(), onIr = irA, onAbrir = abrirDetalle,
+                onVerPostres = { navController.navigate(Rutas.Postres.ruta) },
+                onAbrirPostre = abrirPostre,
+            )
+        }
+        composable(Rutas.Postres.ruta) {
+            PostresScreen(postresViewModel, onAbrir = abrirPostre, onVolver = { navController.popBackStack() })
+        }
+        composable(Rutas.PostreDetalle.ruta) {
+            PostreDetalleScreen(postresViewModel, onVolver = { navController.popBackStack() })
         }
         composable(Rutas.Contenidos.ruta) { ContenidosScreen(contenidoViewModel, anchoVentana, onIr = irA, onAbrir = abrirDetalle) }
         composable(Rutas.Detalle.ruta) { DetalleScreen(contenidoViewModel, onVolver = { navController.popBackStack() }) }

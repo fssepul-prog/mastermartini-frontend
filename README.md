@@ -28,6 +28,7 @@ Para dueños y trabajadores de negocios gastronómicos. Muchos de ellos tienen m
 | **Registro** | Te pide nombre, correo, teléfono, RUT de tu empresa, tipo de negocio y contraseña, y crea tu cuenta en el servidor. Si algo está mal escrito (o el correo ya existe), te avisa en ese mismo campo. |
 | **Iniciar sesión** | Es opcional: las recetas y los videos son libres. La sesión se pide para comprar y ver tus pedidos. |
 | **Inicio** | Te saluda por tu nombre y muestra un curso destacado, las líneas de negocio y las últimas recetas. Tiene un menú lateral (☰). |
+| **Postres del mundo** | Desde Inicio ("Inspiración internacional"). Lista de postres internacionales de la API externa **TheMealDB**, con búsqueda por nombre y detalle con foto o video, ingredientes y preparación. El contenido viene en inglés, tal como lo entrega la API; el país de origen se muestra en español. |
 | **Contenidos** | Lista de recetas, videos y cursos. Puedes filtrar por tipo de contenido y por tipo de preparación. Al tocar uno, su detalle muestra el video dentro de la app y, según corresponda, ingredientes, implementos y un resumen. El curso se divide en 6 módulos, cada uno con su propio video. En tablet, la lista y el detalle se ven lado a lado. |
 | **Perfil** | Sin sesión invita a entrar o crear una cuenta. Con sesión muestra tus datos, la foto de perfil (cámara o galería), **Cerrar sesión** y **Eliminar mi cuenta**: confirmas escribiendo tu correo y la cuenta se borra 12 días después (puedes cancelar antes). No se puede si tienes pedidos pendientes. |
 | **Cuentas · Administrador** | El administrador ve todas las cuentas, crea cuentas nuevas, cambia su rol y programa o cancela su eliminación. |
@@ -62,12 +63,28 @@ En pocas palabras: **la pantalla solo muestra y avisa**, el **ViewModel decide**
 - **Navegación** con barra inferior, menú lateral y botón para volver.
 - **Formulario validado**: correo con formato correcto, teléfono de 9 dígitos y RUT con dígito verificador.
 - **Conexión a la API** con Retrofit: cada microservicio en su puerto; el token de sesión viaja en cada petición.
+- **API externa** TheMealDB con Retrofit: va directo desde la app, sin pasar por los microservicios ni enviar el token de sesión.
 - **Guardado local** con DataStore: la sesión y las preferencias.
 - **Animaciones**: indicador de carga, cambio de color animado y mensaje que aparece y desaparece.
 - **Recursos del teléfono**: cámara (con permiso) y galería.
 - **Videos dentro de la app** con WebView, con la opción de abrirlos en YouTube.
 - **Diseño adaptable**: en pantallas grandes cambia la distribución.
 - **Pruebas automáticas** de las validaciones y del filtro de contenidos.
+
+---
+
+## API externa: TheMealDB
+
+API pública y gratuita de recetas. No pide registro: la `1` de la dirección es su clave pública de prueba.
+
+| Uso en la app | Método y endpoint |
+|---|---|
+| Listar postres | `GET https://www.themealdb.com/api/json/v1/1/filter.php?c=Dessert` |
+| Detalle de un postre | `GET https://www.themealdb.com/api/json/v1/1/lookup.php?i={id}` |
+
+- Interfaz Retrofit: `data/remote/MealDbApi.kt`; repositorio: `repository/PostresRepository.kt`; lógica: `viewmodel/PostresViewModel.kt`.
+- La búsqueda se hace en el teléfono sobre la lista ya descargada, así no se llama a la API en cada letra.
+- Si no hay internet, Inicio y la lista muestran un aviso con **Reintentar** y el resto de la app sigue funcionando.
 
 ---
 

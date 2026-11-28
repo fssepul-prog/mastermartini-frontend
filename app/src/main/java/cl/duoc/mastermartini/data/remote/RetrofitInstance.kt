@@ -38,4 +38,8 @@ object RetrofitInstance {
             .client(OkHttpClient.Builder().addInterceptor(TokenInterceptor(token)).build())
             .addConverterFactory(GsonConverterFactory.create())
             .build()
+
+    // APIs externas: otra dirección y sin token, para no enviarle la sesión de Master Martini a terceros.
+    fun externa(url: String): Retrofit =
+        Retrofit.Builder().baseUrl(url).addConverterFactory(GsonConverterFactory.create()).build()
 }

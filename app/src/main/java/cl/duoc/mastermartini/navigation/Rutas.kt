@@ -14,4 +14,6 @@ sealed class Rutas(val ruta: String) {
     data object AdminCuentas : Rutas("admin/cuentas")
     data object AdminCrearCuenta : Rutas("admin/cuentas/nueva")
     data object Vendedor : Rutas("vendedor")
+    data object Postres : Rutas("postres")
+    data object PostreDetalle : Rutas("postres/detalle")
 }

@@ -44,12 +44,24 @@ import cl.duoc.mastermartini.ui.components.BarraInferior
 import cl.duoc.mastermartini.ui.components.ImagenContenido
 import cl.duoc.mastermartini.ui.components.pestanas
 import cl.duoc.mastermartini.viewmodel.ContenidoViewModel
+import cl.duoc.mastermartini.viewmodel.PostresUiState
+import cl.duoc.mastermartini.ui.components.ImagenRemota
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 
 // Guía 10: TopAppBar + NavigationDrawer. Los datos vienen del ContenidoViewModel.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InicioScreen(viewModel: ContenidoViewModel, nombre: String, onIr: (Rutas) -> Unit, onAbrir: (Contenido) -> Unit) {
+fun InicioScreen(
+    viewModel: ContenidoViewModel,
+    postres: PostresUiState,
+    nombre: String,
+    onIr: (Rutas) -> Unit,
+    onAbrir: (Contenido) -> Unit,
+    onVerPostres: () -> Unit,
+    onAbrirPostre: (String) -> Unit,
+) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
@@ -128,6 +140,35 @@ fun InicioScreen(viewModel: ContenidoViewModel, nombre: String, onIr: (Rutas) ->
                                 }
                             }
                         }
+                    }
+                }
+                item { InspiracionInternacional(postres, onVerPostres, onAbrirPostre) }
+            }
+        }
+    }
+}
+
+// API externa TheMealDB: algunos postres del mundo y acceso a la lista completa.
+@Composable
+private fun InspiracionInternacional(estado: PostresUiState, onVerTodo: () -> Unit, onAbrir: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Inspiración internacional", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Postres del mundo · TheMealDB", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        TextButton(onClick = onVerTodo) { Text("Ver todo") }
+    }
+    Spacer(Modifier.size(10.dp))
+    when {
+        estado.error != null -> Text("No pudimos cargar los postres. Revisa tu conexión.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        estado.postres.isEmpty() -> Text("Cargando postres…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(estado.postres.take(8), key = { it.idMeal }) { postre ->
+                OutlinedCard(onClick = { onAbrir(postre.idMeal) }, modifier = Modifier.width(160.dp)) {
+                    ImagenRemota(postre.miniatura, null, Modifier.fillMaxWidth().height(100.dp))
+                    Column(Modifier.padding(12.dp)) {
+                        Text(postre.strMeal, fontWeight = FontWeight.Bold, maxLines = 2)
+                        postre.pais?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }

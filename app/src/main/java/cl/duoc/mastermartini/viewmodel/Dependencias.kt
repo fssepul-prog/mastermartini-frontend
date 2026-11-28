@@ -1,9 +1,11 @@
 package cl.duoc.mastermartini.viewmodel
 
+import cl.duoc.mastermartini.data.remote.MealDbApi
 import cl.duoc.mastermartini.data.remote.Microservicio
 import cl.duoc.mastermartini.data.remote.RetrofitInstance
 import cl.duoc.mastermartini.data.remote.UsuariosApi
 import cl.duoc.mastermartini.repository.CuentaRepository
+import cl.duoc.mastermartini.repository.PostresRepository
 import cl.duoc.mastermartini.repository.SesionRepository
 import kotlinx.coroutines.runBlocking
 
@@ -14,4 +16,6 @@ object Dependencias {
         RetrofitInstance.crear(Microservicio.Usuarios, token = { runBlocking { sesiones.actual()?.token } })
             .create(UsuariosApi::class.java),
     )
+
+    fun postres() = PostresRepository(RetrofitInstance.externa(MealDbApi.URL).create(MealDbApi::class.java))
 }
