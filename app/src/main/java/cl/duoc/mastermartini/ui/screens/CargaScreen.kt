@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import cl.duoc.mastermartini.R
+import cl.duoc.mastermartini.data.model.Rol
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,10 +25,10 @@ import kotlinx.coroutines.delay
 
 // Guía 12: simulación de carga inicial con CircularProgressIndicator.
 @Composable
-fun CargaScreen(estaRegistrado: suspend () -> Boolean, onListo: (registrado: Boolean) -> Unit) {
+fun CargaScreen(rolGuardado: suspend () -> Rol?, onListo: (Rol?) -> Unit) {
     LaunchedEffect(Unit) {
         delay(1500)
-        onListo(estaRegistrado())
+        onListo(rolGuardado())
     }
     Column(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary),

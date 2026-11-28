@@ -41,13 +41,25 @@ import cl.duoc.mastermartini.ui.components.BarraInferior
 import cl.duoc.mastermartini.ui.components.BarraSuperior
 import cl.duoc.mastermartini.ui.components.ImagenInteligente
 import cl.duoc.mastermartini.viewmodel.PreferenciasViewModel
+import cl.duoc.mastermartini.viewmodel.SesionViewModel
 import cl.duoc.mastermartini.viewmodel.UsuarioViewModel
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 
 // Guía 13: TakePicture() y GetContent() con rememberLauncherForActivityResult; el resultado va al ViewModel.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PerfilScreen(usuarioViewModel: UsuarioViewModel, preferenciasViewModel: PreferenciasViewModel, onIr: (Rutas) -> Unit) {
-    val usuario by usuarioViewModel.estado.collectAsState()
+fun PerfilScreen(
+    usuarioViewModel: UsuarioViewModel,
+    sesionViewModel: SesionViewModel,
+    preferenciasViewModel: PreferenciasViewModel,
+    onIr: (Rutas) -> Unit,
+    onIniciarSesion: () -> Unit,
+    onCrearCuenta: () -> Unit,
+    onEliminarCuenta: () -> Unit,
+) {
+    val sesion by sesionViewModel.sesion.collectAsState()
+    val avisoSesion by sesionViewModel.aviso.collectAsState()
     val foto by usuarioViewModel.fotoUri.collectAsState()
     val preferencias by preferenciasViewModel.estado.collectAsState()
     val context = LocalContext.current
@@ -81,6 +93,36 @@ fun PerfilScreen(usuarioViewModel: UsuarioViewModel, preferenciasViewModel: Pref
             verticalArrangement = Arrangement.spacedBy(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            val cuenta = sesion?.cuenta
+            if (cuenta == null) {
+                // Invitado: puede ver todo el contenido; la cuenta solo se pide para comprar.
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Inicia sesión o crea tu cuenta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("Las recetas y los videos son libres. Con una cuenta puedes comprar y ver tus pedidos.")
+                        Button(onClick = onIniciarSesion, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Iniciar sesión") }
+                        OutlinedButton(onClick = onCrearCuenta, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Crear cuenta") }
+                    }
+                }
+                SeccionIntereses(preferencias.preferencias.intereses, onIr)
+                return@Column
+            }
+            if (cuenta.eliminacionProgramada) {
+                OutlinedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Tu cuenta se eliminará el ${cuenta.eliminacionProgramadaPara}", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                        Text("Mientras tanto no puedes comprar.")
+                        Button(onClick = sesionViewModel::cancelarEliminacion) { Text("Cancelar eliminación") }
+                    }
+                }
+            }
+            avisoSesion?.let {
+                Text(it, color = MaterialTheme.colorScheme.primary)
+                LaunchedEffect(it) {
+                    delay(3000)
+                    sesionViewModel.ocultarAviso()
+                }
+            }
             ImagenInteligente(foto)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = { galeria.launch("image/*") }, modifier = Modifier.weight(1f).height(52.dp)) {
@@ -99,27 +141,40 @@ fun PerfilScreen(usuarioViewModel: UsuarioViewModel, preferenciasViewModel: Pref
             }
             aviso?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-            // Guía 11: resumen de los datos del mismo ViewModel usado en el registro.
+            // Datos de la cuenta que devolvió ms-usuarios al iniciar sesión.
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Mis datos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Dato("Nombre", usuario.nombre)
-                    Dato("Correo", usuario.correo)
-                    Dato("Teléfono", if (usuario.telefono.isBlank()) "" else "+56 ${usuario.telefono}")
-                    Dato("RUT empresa", usuario.rutEmpresa)
-                    Dato("Negocio", usuario.tipoNegocio)
+                    Dato("Nombre", cuenta.nombre)
+                    Dato("Correo", cuenta.correo)
+                    Dato("Teléfono", cuenta.telefono?.let { "+56 $it" }.orEmpty())
+                    Dato("RUT empresa", cuenta.rutEmpresa.orEmpty())
+                    Dato("Negocio", cuenta.tipoNegocio.orEmpty())
                 }
             }
 
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Mis intereses", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    preferencias.preferencias.intereses.forEach { AssistChip(onClick = { onIr(Rutas.Preferencias) }, label = { Text(it) }) }
-                }
-                TextButton(onClick = { onIr(Rutas.Preferencias) }) {
-                    Text(if (preferencias.preferencias.intereses.isEmpty()) "Elegir intereses" else "Editar intereses")
-                }
+            SeccionIntereses(preferencias.preferencias.intereses, onIr)
+
+            OutlinedButton(onClick = sesionViewModel::cerrarSesion, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                Text("Cerrar sesión")
             }
+            if (!cuenta.eliminacionProgramada) {
+                TextButton(onClick = onEliminarCuenta) { Text("Eliminar mi cuenta", color = MaterialTheme.colorScheme.error) }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SeccionIntereses(intereses: Set<String>, onIr: (Rutas) -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Mis intereses", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            intereses.forEach { AssistChip(onClick = { onIr(Rutas.Preferencias) }, label = { Text(it) }) }
+        }
+        TextButton(onClick = { onIr(Rutas.Preferencias) }) {
+            Text(if (intereses.isEmpty()) "Elegir intereses" else "Editar intereses")
         }
     }
 }

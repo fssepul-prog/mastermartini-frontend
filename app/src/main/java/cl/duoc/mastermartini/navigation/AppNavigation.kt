@@ -5,20 +5,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import cl.duoc.mastermartini.data.model.Rol
 import cl.duoc.mastermartini.model.Contenido
-import cl.duoc.mastermartini.ui.screens.PreferenciasScreen
+import cl.duoc.mastermartini.ui.screens.AdminCuentasScreen
 import cl.duoc.mastermartini.ui.screens.CargaScreen
 import cl.duoc.mastermartini.ui.screens.ContenidosScreen
+import cl.duoc.mastermartini.ui.screens.CrearCuentaScreen
 import cl.duoc.mastermartini.ui.screens.DetalleScreen
+import cl.duoc.mastermartini.ui.screens.EliminarCuentaScreen
 import cl.duoc.mastermartini.ui.screens.InicioScreen
+import cl.duoc.mastermartini.ui.screens.LoginScreen
 import cl.duoc.mastermartini.ui.screens.PerfilScreen
+import cl.duoc.mastermartini.ui.screens.PreferenciasScreen
 import cl.duoc.mastermartini.ui.screens.RegistroScreen
+import cl.duoc.mastermartini.ui.screens.VendedorScreen
+import cl.duoc.mastermartini.viewmodel.AdminCuentasViewModel
 import cl.duoc.mastermartini.viewmodel.ContenidoViewModel
 import cl.duoc.mastermartini.viewmodel.PreferenciasViewModel
+import cl.duoc.mastermartini.viewmodel.SesionViewModel
 import cl.duoc.mastermartini.viewmodel.UsuarioViewModel
+
+// Cada rol tiene su propia capa: cliente o invitado, vendedor y administrador.
+fun rutaInicial(rol: Rol?): Rutas = when (rol) {
+    Rol.ADMIN -> Rutas.AdminCuentas
+    Rol.VENDEDOR -> Rutas.Vendedor
+    Rol.CLIENTE, null -> Rutas.Inicio
+}
 
 @Composable
 fun AppNavigation(anchoVentana: WindowWidthSizeClass, preferenciasViewModel: PreferenciasViewModel) {
@@ -26,7 +42,9 @@ fun AppNavigation(anchoVentana: WindowWidthSizeClass, preferenciasViewModel: Pre
     // Creados una sola vez para que las pantallas compartan la misma instancia (Guía 11).
     val contenidoViewModel: ContenidoViewModel = viewModel()
     val usuarioViewModel: UsuarioViewModel = viewModel(factory = UsuarioViewModel.Factory)
-    val usuario by usuarioViewModel.estado.collectAsState()
+    val sesionViewModel: SesionViewModel = viewModel(factory = SesionViewModel.Factory)
+    val adminViewModel: AdminCuentasViewModel = viewModel(factory = AdminCuentasViewModel.Factory)
+    val sesion by sesionViewModel.sesion.collectAsState()
 
     // Pestañas de la barra inferior: sin copias repetidas en la pila (Guía 10).
     val irA: (Rutas) -> Unit = { destino ->
@@ -42,24 +60,76 @@ fun AppNavigation(anchoVentana: WindowWidthSizeClass, preferenciasViewModel: Pre
         if (anchoVentana == WindowWidthSizeClass.Expanded) irA(Rutas.Contenidos) else navController.navigate(Rutas.Detalle.ruta)
     }
 
+    // Al iniciar o cerrar sesión se reemplaza toda la pila por la capa del rol.
+    val entrarComo: (Rol?) -> Unit = { rol -> navController.reemplazarPor(rutaInicial(rol)) }
+    val cerrarSesion = {
+        sesionViewModel.cerrarSesion()
+        navController.reemplazarPor(Rutas.Inicio)
+    }
+
     NavHost(navController = navController, startDestination = Rutas.Carga.ruta) {
         composable(Rutas.Carga.ruta) {
-            CargaScreen(estaRegistrado = usuarioViewModel::estaRegistrado, onListo = { registrado ->
-                val destino = if (registrado) Rutas.Inicio else Rutas.Registro
-                navController.navigate(destino.ruta) { popUpTo(Rutas.Carga.ruta) { inclusive = true } }
-            })
+            CargaScreen(rolGuardado = sesionViewModel::rolGuardado, onListo = entrarComo)
+        }
+        composable(Rutas.Login.ruta) {
+            LoginScreen(
+                sesionViewModel,
+                onIngreso = { rol -> if (rol == Rol.CLIENTE) navController.popBackStack() else entrarComo(rol) },
+                onCrearCuenta = { navController.navigate(Rutas.Registro.ruta) { popUpTo(Rutas.Login.ruta) { inclusive = true } } },
+                onVolver = { navController.popBackStack() },
+            )
         }
         composable(Rutas.Registro.ruta) {
-            RegistroScreen(usuarioViewModel, onRegistrado = {
-                navController.navigate(Rutas.Inicio.ruta) { popUpTo(Rutas.Registro.ruta) { inclusive = true } }
-            })
+            RegistroScreen(
+                usuarioViewModel,
+                onRegistrado = { entrarComo(Rol.CLIENTE) },
+                onIniciarSesion = { navController.navigate(Rutas.Login.ruta) { popUpTo(Rutas.Registro.ruta) { inclusive = true } } },
+                onVolver = { navController.popBackStack() },
+            )
         }
-        composable(Rutas.Inicio.ruta) { InicioScreen(contenidoViewModel, nombre = usuario.nombre, onIr = irA, onAbrir = abrirDetalle) }
+        composable(Rutas.Inicio.ruta) {
+            InicioScreen(contenidoViewModel, nombre = sesion?.cuenta?.nombre.orEmpty(), onIr = irA, onAbrir = abrirDetalle)
+        }
         composable(Rutas.Contenidos.ruta) { ContenidosScreen(contenidoViewModel, anchoVentana, onIr = irA, onAbrir = abrirDetalle) }
         composable(Rutas.Detalle.ruta) { DetalleScreen(contenidoViewModel, onVolver = { navController.popBackStack() }) }
         composable(Rutas.Perfil.ruta) {
-            PerfilScreen(usuarioViewModel, preferenciasViewModel, onIr = irA)
+            PerfilScreen(
+                usuarioViewModel, sesionViewModel, preferenciasViewModel, onIr = irA,
+                onIniciarSesion = { navController.navigate(Rutas.Login.ruta) },
+                onCrearCuenta = { navController.navigate(Rutas.Registro.ruta) },
+                onEliminarCuenta = { navController.navigate(Rutas.EliminarCuenta.ruta) },
+            )
+        }
+        composable(Rutas.EliminarCuenta.ruta) {
+            EliminarCuentaScreen(
+                sesionViewModel,
+                onProgramada = { navController.popBackStack() },
+                onVolver = { navController.popBackStack() },
+            )
         }
         composable(Rutas.Preferencias.ruta) { PreferenciasScreen(preferenciasViewModel, onIr = irA) }
+        composable(Rutas.AdminCuentas.ruta) {
+            AdminCuentasScreen(
+                adminViewModel,
+                correoPropio = sesion?.cuenta?.correo.orEmpty(),
+                onCrear = { navController.navigate(Rutas.AdminCrearCuenta.ruta) },
+                onCerrarSesion = cerrarSesion,
+            )
+        }
+        composable(Rutas.AdminCrearCuenta.ruta) {
+            CrearCuentaScreen(
+                adminViewModel,
+                onCreada = { navController.popBackStack() },
+                onVolver = { navController.popBackStack() },
+            )
+        }
+        composable(Rutas.Vendedor.ruta) {
+            VendedorScreen(nombre = sesion?.cuenta?.nombre.orEmpty(), onCerrarSesion = cerrarSesion)
+        }
     }
+}
+
+private fun NavHostController.reemplazarPor(destino: Rutas) = navigate(destino.ruta) {
+    popUpTo(0) { inclusive = true }
+    launchSingleTop = true
 }

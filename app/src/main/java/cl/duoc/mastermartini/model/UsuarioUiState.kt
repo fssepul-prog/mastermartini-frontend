@@ -10,4 +10,8 @@ data class UsuarioUiState(
     val clave: String = "",
     val aceptaTerminos: Boolean = false,
     val errores: UsuarioErrores = UsuarioErrores(),
+    // Mientras espera la respuesta de ms-usuarios; evita enviar el registro dos veces.
+    val enviando: Boolean = false,
+    // Error que no es de un campo, por ejemplo sin conexión con el servidor.
+    val errorGeneral: String? = null,
 )

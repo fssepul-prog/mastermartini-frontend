@@ -25,6 +25,8 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -47,16 +49,22 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import cl.duoc.mastermartini.ui.components.BarraSuperior
 import cl.duoc.mastermartini.viewmodel.UsuarioViewModel
-import cl.duoc.mastermartini.repository.UsuarioRepository
+import cl.duoc.mastermartini.viewmodel.tiposDeNegocio
 
 // Guía 11: formulario con OutlinedTextField, isError y supportingText. Toda la validación vive en el ViewModel.
 @Composable
-fun RegistroScreen(viewModel: UsuarioViewModel, onRegistrado: () -> Unit) {
+fun RegistroScreen(viewModel: UsuarioViewModel, onRegistrado: () -> Unit, onIniciarSesion: () -> Unit, onVolver: () -> Unit) {
     val estado by viewModel.estado.collectAsState()
     val e = estado.errores
     var verClave by rememberSaveable { mutableStateOf(false) }
 
-    Scaffold(topBar = { BarraSuperior("Crear cuenta") }) { padding ->
+    Scaffold(
+        topBar = {
+            BarraSuperior("Crear cuenta") {
+                IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver") }
+            }
+        },
+    ) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
@@ -95,8 +103,11 @@ fun RegistroScreen(viewModel: UsuarioViewModel, onRegistrado: () -> Unit) {
 
             Button(
                 onClick = { viewModel.registrar(onRegistrado) },
+                enabled = !estado.enviando,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { Text("Registrarme") }
+            ) { Text(if (estado.enviando) "Creando cuenta…" else "Registrarme") }
+            estado.errorGeneral?.let { MensajeError(it) }
+            TextButton(onClick = onIniciarSesion, modifier = Modifier.fillMaxWidth()) { Text("¿Ya tienes cuenta? Inicia sesión") }
         }
     }
 }
@@ -148,7 +159,7 @@ private fun SelectorTipoNegocio(valor: String, onCambio: (String) -> Unit, error
             modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
         )
         ExposedDropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            UsuarioRepository.tiposDeNegocio.forEach { tipo ->
+            tiposDeNegocio.forEach { tipo ->
                 DropdownMenuItem(text = { Text(tipo) }, onClick = {
                     onCambio(tipo)
                     abierto = false
