@@ -23,6 +23,8 @@ data class CrearCuentaSolicitud(
 
 data class CambiarRolSolicitud(val rol: Rol)
 
+data class DespachoSolicitud(val direccion: String, val comuna: String, val region: String)
+
 data class ConfirmarEliminacionSolicitud(val correo: String)
 
 // Formato de error de la API: un mensaje general y, si son errores de validación, el mensaje de cada campo.

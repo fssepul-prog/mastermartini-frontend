@@ -29,11 +29,11 @@ import okhttp3.Request
 private val cliente = OkHttpClient()
 private val cache = LruCache<String, ImageBitmap>(40) // guarda las últimas imágenes para no descargarlas otra vez al hacer scroll
 
-// Imagen descargada desde internet (TheMealDB). Mientras carga o si falla, muestra un ícono.
+// Imagen descargada desde internet (TheMealDB o ms-catalogo). Sin dirección, mientras carga o si falla, muestra un ícono.
 @Composable
-fun ImagenRemota(url: String, descripcion: String?, modifier: Modifier = Modifier) {
-    val imagen by produceState(cache.get(url), url) {
-        if (value == null) {
+fun ImagenRemota(url: String?, descripcion: String?, modifier: Modifier = Modifier) {
+    val imagen by produceState(url?.let(cache::get), url) {
+        if (value == null && url != null) {
             value = withContext(Dispatchers.IO) {
                 runCatching {
                     cliente.newCall(Request.Builder().url(url).build()).execute().use { r ->

@@ -4,6 +4,7 @@ import cl.duoc.mastermartini.data.model.CambiarRolSolicitud
 import cl.duoc.mastermartini.data.model.ConfirmarEliminacionSolicitud
 import cl.duoc.mastermartini.data.model.CrearCuentaSolicitud
 import cl.duoc.mastermartini.data.model.Cuenta
+import cl.duoc.mastermartini.data.model.DespachoSolicitud
 import cl.duoc.mastermartini.data.model.LoginSolicitud
 import cl.duoc.mastermartini.data.model.RegistroSolicitud
 import cl.duoc.mastermartini.data.model.Sesion
@@ -28,6 +29,9 @@ interface UsuariosApi {
 
     @DELETE("api/v1/usuarios/me/eliminacion")
     suspend fun cancelarMiEliminacion(): Cuenta
+
+    @PUT("api/v1/usuarios/me/despacho")
+    suspend fun guardarDespacho(@Body datos: DespachoSolicitud): Cuenta
 
     // Solo administrador.
     @GET("api/v1/usuarios")

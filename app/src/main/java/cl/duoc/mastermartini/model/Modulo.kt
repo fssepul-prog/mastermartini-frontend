@@ -5,4 +5,5 @@ data class Modulo(
     val detalle: String,
     val video: VideoReferencia,
     val receta: Receta? = null,
+    val insumos: List<String> = emptyList(),
 )

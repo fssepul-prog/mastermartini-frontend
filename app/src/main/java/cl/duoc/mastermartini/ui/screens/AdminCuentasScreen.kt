@@ -41,11 +41,20 @@ import androidx.compose.ui.unit.dp
 import cl.duoc.mastermartini.data.model.Cuenta
 import cl.duoc.mastermartini.data.model.Rol
 import cl.duoc.mastermartini.ui.components.BarraSuperior
+import cl.duoc.mastermartini.ui.components.BarraInferior
+import cl.duoc.mastermartini.ui.components.pestanasAdmin
+import cl.duoc.mastermartini.navigation.Rutas
 import cl.duoc.mastermartini.viewmodel.AdminCuentasViewModel
 
 // Capa administrador: cuentas de la plataforma con su rol y su estado.
 @Composable
-fun AdminCuentasScreen(viewModel: AdminCuentasViewModel, correoPropio: String, onCrear: () -> Unit, onCerrarSesion: () -> Unit) {
+fun AdminCuentasScreen(
+    viewModel: AdminCuentasViewModel,
+    correoPropio: String,
+    onIr: (Rutas) -> Unit,
+    onCrear: () -> Unit,
+    onCerrarSesion: () -> Unit,
+) {
     val estado by viewModel.estado.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var porEliminar by remember { mutableStateOf<Cuenta?>(null) }
@@ -62,6 +71,7 @@ fun AdminCuentasScreen(viewModel: AdminCuentasViewModel, correoPropio: String, o
         topBar = {
             BarraSuperior("Cuentas · Administrador")
         },
+        bottomBar = { BarraInferior(Rutas.AdminCuentas, onIr, pestanasAdmin) },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onCrear, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Crear cuenta") })
         },

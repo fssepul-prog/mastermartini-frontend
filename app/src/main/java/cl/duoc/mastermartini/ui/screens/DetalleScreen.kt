@@ -39,14 +39,35 @@ import cl.duoc.mastermartini.model.Receta
 import cl.duoc.mastermartini.ui.components.BarraSuperior
 import cl.duoc.mastermartini.ui.components.ImagenContenido
 import cl.duoc.mastermartini.ui.components.VideoEmbebido
+import cl.duoc.mastermartini.viewmodel.CarroViewModel
+import cl.duoc.mastermartini.viewmodel.CatalogoUiState
+import cl.duoc.mastermartini.viewmodel.CatalogoViewModel
 import cl.duoc.mastermartini.viewmodel.ContenidoViewModel
+import cl.duoc.mastermartini.data.model.Producto
+import cl.duoc.mastermartini.ui.components.FilaProducto
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Button
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 
 // Teléfono: el detalle es su propia ruta; la flecha y el botón atrás del sistema vuelven a la lista.
 @Composable
-fun DetalleScreen(viewModel: ContenidoViewModel, onVolver: () -> Unit) {
+fun DetalleScreen(
+    viewModel: ContenidoViewModel,
+    catalogo: CatalogoViewModel,
+    carro: CarroViewModel,
+    onProducto: (Producto) -> Unit,
+    onIniciarSesion: () -> Unit,
+    onVolver: () -> Unit,
+) {
     val estado by viewModel.estado.collectAsState()
+    val productos by catalogo.estado.collectAsState()
     val contenido = estado.seleccionado
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { catalogo.cargar() }
+    AvisoCarro(carro, snackbar, onIniciarSesion)
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             BarraSuperior(contenido?.tipo?.name ?: "") {
                 IconButton(onClick = onVolver) {
@@ -55,12 +76,20 @@ fun DetalleScreen(viewModel: ContenidoViewModel, onVolver: () -> Unit) {
             }
         },
     ) { padding ->
-        if (contenido != null) DetalleContenido(contenido, Modifier.padding(padding))
+        if (contenido != null) {
+            DetalleContenido(contenido, Modifier.padding(padding), productos, onProducto, onAgregarTodos = { carro.agregar(it) })
+        }
     }
 }
 
 @Composable
-fun DetalleContenido(contenido: Contenido, modifier: Modifier = Modifier) {
+fun DetalleContenido(
+    contenido: Contenido,
+    modifier: Modifier = Modifier,
+    catalogo: CatalogoUiState = CatalogoUiState(),
+    onProducto: (Producto) -> Unit = {},
+    onAgregarTodos: (List<Producto>) -> Unit = {},
+) {
     var moduloActual by remember(contenido.id) { mutableIntStateOf(0) }
     val modulo = contenido.modulos.getOrNull(moduloActual)
     val scroll = rememberScrollState()
@@ -82,6 +111,15 @@ fun DetalleContenido(contenido: Contenido, modifier: Modifier = Modifier) {
         Text(contenido.descripcion)
         if (modulo != null) ListaModulos(contenido.modulos, moduloActual) { moduloActual = it }
         (modulo?.receta ?: contenido.receta)?.let { SeccionesReceta(it) }
+        val insumos = catalogo.insumos(modulo?.insumos ?: contenido.insumos)
+        if (insumos.isNotEmpty()) {
+            TituloSeccion("Productos Master Martini para esta receta")
+            insumos.forEach { p -> FilaProducto(p, onClick = { onProducto(p) }, detalle = "${p.formato} · ${p.categoria}") }
+            Button(onClick = { onAgregarTodos(insumos) }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.ShoppingCart, contentDescription = null)
+                Text("  Añadir todos al carro")
+            }
+        }
         if (video != null) {
             val uriHandler = LocalUriHandler.current
             Text("Video referencial: ${video.titulo} · YouTube", style = MaterialTheme.typography.bodyMedium)

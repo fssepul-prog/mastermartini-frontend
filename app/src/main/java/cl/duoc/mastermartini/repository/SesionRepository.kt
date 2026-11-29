@@ -33,6 +33,9 @@ class SesionRepository(private val dataStore: DataStore<Preferences>) {
     }
 
     suspend fun cerrar() {
-        dataStore.edit { it.remove(clave) }
+        dataStore.edit {
+            it.remove(clave)
+            it.remove(CLAVE_CARRO)
+        }
     }
 }

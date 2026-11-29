@@ -2,10 +2,12 @@
 
 App móvil para Android pensada para los clientes de **Master Martini Chile**, una empresa que vende insumos para panaderías, pastelerías, heladerías y negocios gastronómicos.
 
-La idea es simple: que un emprendedor pueda encontrar **recetas, videos y cursos** en un solo lugar, desde su teléfono, y que la empresa conozca mejor a sus clientes para ofrecerles contenido según sus intereses.
+La idea es simple: que un emprendedor pueda encontrar **recetas, videos y cursos** en un solo lugar, desde su teléfono, ver los **productos Master Martini** que usa cada receta, y que la empresa conozca mejor a sus clientes para ofrecerles contenido según sus intereses.
 
-> Proyecto académico de la asignatura **DSY1105 Desarrollo de Aplicaciones Móviles** (Duoc UC), Evaluación Parcial 2.
+> Proyecto académico de la asignatura **DSY1105 Desarrollo de Aplicaciones Móviles** (Duoc UC), Evaluación Parcial 3.
+>
 > Desarrollado por **Felipe Echeverría**.
+>
 > Los videos utilizados son únicamente **referenciales**.
 
 ---
@@ -27,15 +29,23 @@ Para dueños y trabajadores de negocios gastronómicos. Muchos de ellos tienen m
 | **Carga** | Muestra el logo mientras la app inicia. Si tenías una sesión abierta, te lleva a la capa de tu rol (cliente, vendedor o administrador). |
 | **Registro** | Te pide nombre, correo, teléfono, RUT de tu empresa, tipo de negocio y contraseña, y crea tu cuenta en el servidor. Si algo está mal escrito (o el correo ya existe), te avisa en ese mismo campo. |
 | **Iniciar sesión** | Es opcional: las recetas y los videos son libres. La sesión se pide para comprar y ver tus pedidos. |
-| **Inicio** | Te saluda por tu nombre y muestra un curso destacado, las líneas de negocio y las últimas recetas. Tiene un menú lateral (☰). |
+| **Inicio** | Te saluda por tu nombre y muestra el curso destacado, los contenidos **populares** (primero los que destaca el administrador y luego los más vistos), las líneas de negocio y las últimas recetas. Cada línea de negocio abre el catálogo con sus productos. Tiene un menú lateral (☰) con acceso a Preferencias. |
 | **Postres del mundo** | Desde Inicio ("Inspiración internacional"). Lista de postres internacionales de la API externa **TheMealDB**, con búsqueda por nombre y detalle con foto o video, ingredientes y preparación. El contenido viene en inglés, tal como lo entrega la API; el país de origen se muestra en español. |
-| **Contenidos** | Lista de recetas, videos y cursos. Puedes filtrar por tipo de contenido y por tipo de preparación. Al tocar uno, su detalle muestra el video dentro de la app y, según corresponda, ingredientes, implementos y un resumen. El curso se divide en 6 módulos, cada uno con su propio video. En tablet, la lista y el detalle se ven lado a lado. |
+| **Contenidos** | Lista de recetas, videos y cursos. Puedes filtrar por tipo de contenido y por tipo de preparación. Al tocar uno, su detalle muestra el video dentro de la app y, según corresponda, ingredientes, implementos, un resumen y los **productos Master Martini para esta receta**, con el botón **Añadir todos al carro**. El curso se divide en 6 módulos, cada uno con su propio video y sus productos. En tablet, la lista y el detalle se ven lado a lado. |
+| **Catálogo** | Los 150 productos Master Martini con foto, formato y **precio referencial**. Se puede buscar por nombre o código (sin importar tildes) y filtrar por línea de negocio y categoría. |
+| **Producto** | Ficha con foto, sellos (vegano, plant based…), formato, líneas de negocio y precio. Eliges la cantidad (de 1 a 200) y lo añades al carro. |
+| **Carro** | Exige sesión. Muestra cada producto con su cantidad (1 a 200, nunca negativa), subtotal y el total. Queda guardado en el teléfono y se vacía al cerrar sesión. **Continuar compra** lleva a confirmar el pedido. |
+| **Confirmar compra** | Pide despacho a domicilio (calle y número, comuna y región) o retiro en sucursal, y boleta o factura (con razón social). La dirección se completa sola desde tu cuenta y queda guardada para la próxima compra. Al enviar, el carro se vacía. No se paga en la app: el pago se coordina con el vendedor. |
+| **Mis pedidos** | Desde Perfil. Lista tus pedidos con su estado; mientras están pendientes los puedes cancelar. |
 | **Perfil** | Sin sesión invita a entrar o crear una cuenta. Con sesión muestra tus datos, la foto de perfil (cámara o galería), **Cerrar sesión** y **Eliminar mi cuenta**: confirmas escribiendo tu correo y la cuenta se borra 12 días después (puedes cancelar antes). No se puede si tienes pedidos pendientes. |
 | **Cuentas · Administrador** | El administrador ve todas las cuentas, crea cuentas nuevas, cambia su rol y programa o cancela su eliminación. |
-| **Pedidos · Vendedor** | Capa del vendedor. Los pedidos llegan en la fase 4. |
+| **Productos · Administrador** | Crea, edita y elimina productos del catálogo con un formulario validado (código, formato, precio mínimo $100, al menos una línea de negocio) y sube su foto desde el teléfono (JPG o PNG hasta 2 MB). |
+| **Contenidos · Administrador** | Muestra las visitas de cada contenido y permite destacarlos para que aparezcan primero en Inicio. |
+| **Pedidos · Vendedor** | Lista de pedidos con filtro por estado. En el detalle ve al cliente, la dirección, el documento y los productos, y avanza el estado: confirmado → despachado o listo para retiro → entregado (o cancelado). |
+| **Ventas · Administrador** | La misma gestión de pedidos del vendedor, más **Reportes de ventas**: total vendido y cantidad de pedidos, ticket promedio, pedidos por estado, los 5 productos más vendidos, ventas por línea de negocio y por tipo de negocio del cliente. Se eligen los últimos 7 o 30 días, o un rango de fechas. |
 | **Preferencias** | Activa la **letra grande**, los avisos de nuevos cursos y elige los temas que te interesan. Al guardar, aparece un mensaje animado de confirmación. |
 
-Las cuentas viven en el **backend** (microservicio de usuarios). En el teléfono solo quedan la sesión y tus preferencias, así que siguen ahí aunque cierres la app.
+Las cuentas, los contenidos, el catálogo y los pedidos viven en el **backend** (microservicios de usuarios, contenidos, catálogo y pedidos). En el teléfono quedan la sesión, el carro y tus preferencias, así que siguen ahí aunque cierres la app.
 
 ---
 
@@ -61,15 +71,16 @@ En pocas palabras: **la pantalla solo muestra y avisa**, el **ViewModel decide**
 ### Funciones destacadas
 
 - **Navegación** con barra inferior, menú lateral y botón para volver.
-- **Formulario validado**: correo con formato correcto, teléfono de 9 dígitos y RUT con dígito verificador.
+- **Formularios validados**: correo con formato correcto, teléfono de 9 dígitos, RUT con dígito verificador y, para los productos, código, formato, precio y foto con las mismas reglas del servidor.
 - **Conexión a la API** con Retrofit: cada microservicio en su puerto; el token de sesión viaja en cada petición.
 - **API externa** TheMealDB con Retrofit: va directo desde la app, sin pasar por los microservicios ni enviar el token de sesión.
-- **Guardado local** con DataStore: la sesión y las preferencias.
+- **Guardado local** con DataStore: la sesión, el carro y las preferencias.
 - **Animaciones**: indicador de carga, cambio de color animado y mensaje que aparece y desaparece.
 - **Recursos del teléfono**: cámara (con permiso) y galería.
 - **Videos dentro de la app** con WebView, con la opción de abrirlos en YouTube.
 - **Diseño adaptable**: en pantallas grandes cambia la distribución.
-- **Pruebas automáticas** de las validaciones y del filtro de contenidos.
+- **Reportes con gráficos de barras** dibujados con Compose, sin librerías externas.
+- **Pruebas automáticas** de las validaciones, los filtros, el carro, la compra, los estados de los pedidos, los reportes y la conexión con cada microservicio.
 
 ---
 
@@ -109,6 +120,8 @@ API pública y gratuita de recetas. No pide registro: la `1` de la dirección es
 **Para probar la app:**
 - Usa un RUT de ejemplo válido: `76.123.456-0`.
 - En **Android 17**, al abrir la app acepta el permiso de **red local**: sin él no puede llegar al backend de tu computador. Con el backend publicado en internet no se pide.
+- Para el carro y la compra, inicia sesión con una cuenta de cliente (o crea una en **Registro**).
+- Para atender pedidos, el administrador crea una cuenta con rol **vendedor** en Cuentas.
 - El administrador por defecto es `admin@mastermartini.local`; su contraseña es la que pusiste en `ADMIN_PASSWORD` del backend.
 - En **Perfil**, prueba la cámara y la galería (en un teléfono real funciona mejor que en el emulador).
 

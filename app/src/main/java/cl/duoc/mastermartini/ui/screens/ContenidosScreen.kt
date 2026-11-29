@@ -37,21 +37,39 @@ import cl.duoc.mastermartini.navigation.Rutas
 import cl.duoc.mastermartini.ui.components.BarraInferior
 import cl.duoc.mastermartini.ui.components.ImagenContenido
 import cl.duoc.mastermartini.viewmodel.ContenidoViewModel
+import cl.duoc.mastermartini.viewmodel.CarroViewModel
+import cl.duoc.mastermartini.viewmodel.CatalogoViewModel
+import cl.duoc.mastermartini.data.model.Producto
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 
 @Composable
 fun ContenidosScreen(
     viewModel: ContenidoViewModel,
+    catalogo: CatalogoViewModel,
+    carro: CarroViewModel,
     anchoVentana: WindowWidthSizeClass,
     onIr: (Rutas) -> Unit,
     onAbrir: (Contenido) -> Unit,
+    onProducto: (Producto) -> Unit,
+    onIniciarSesion: () -> Unit,
 ) {
     val estado by viewModel.estado.collectAsState()
+    val productos by catalogo.estado.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { catalogo.cargar() }
+    AvisoCarro(carro, snackbar, onIniciarSesion)
     val expandida = anchoVentana == WindowWidthSizeClass.Expanded
     val seleccionado = estado.seleccionado
 
     Scaffold(
         topBar = { BarraSuperior("Contenidos") },
         bottomBar = { BarraInferior(Rutas.Contenidos, onIr) },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Row(Modifier.padding(padding).fillMaxSize()) {
             Column(if (expandida) Modifier.width(400.dp) else Modifier.fillMaxWidth()) {
@@ -75,7 +93,14 @@ fun ContenidosScreen(
                         FilterChip(selected = estado.categoria == categoria, onClick = { viewModel.filtrarCategoria(categoria) }, label = { Text(categoria.etiqueta) })
                     }
                 }
-                if (estado.lista.isEmpty()) {
+                if (estado.cargando) CircularProgressIndicator(Modifier.padding(16.dp))
+                estado.error?.let { error ->
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(error, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(onClick = viewModel::cargar) { Text("Reintentar") }
+                    }
+                }
+                if (estado.lista.isEmpty() && !estado.cargando && estado.error == null) {
                     Text(
                         "No hay contenidos con esos filtros.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -94,7 +119,7 @@ fun ContenidosScreen(
             if (expandida) {
                 VerticalDivider()
                 if (seleccionado != null) {
-                    DetalleContenido(seleccionado, Modifier.weight(1f))
+                    DetalleContenido(seleccionado, Modifier.weight(1f), productos, onProducto, onAgregarTodos = { carro.agregar(it) })
                 } else {
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         Text("Elige un contenido de la lista", color = MaterialTheme.colorScheme.onSurfaceVariant)

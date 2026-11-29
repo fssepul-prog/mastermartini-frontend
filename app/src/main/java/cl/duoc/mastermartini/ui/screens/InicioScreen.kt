@@ -42,6 +42,7 @@ import cl.duoc.mastermartini.navigation.Rutas
 import cl.duoc.mastermartini.model.Contenido
 import cl.duoc.mastermartini.ui.components.BarraInferior
 import cl.duoc.mastermartini.ui.components.ImagenContenido
+import cl.duoc.mastermartini.ui.components.pestanaPreferencias
 import cl.duoc.mastermartini.ui.components.pestanas
 import cl.duoc.mastermartini.viewmodel.ContenidoViewModel
 import cl.duoc.mastermartini.viewmodel.PostresUiState
@@ -49,6 +50,9 @@ import cl.duoc.mastermartini.ui.components.ImagenRemota
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import cl.duoc.mastermartini.data.model.lineasDeNegocio
 
 // Guía 10: TopAppBar + NavigationDrawer. Los datos vienen del ContenidoViewModel.
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,7 +65,9 @@ fun InicioScreen(
     onAbrir: (Contenido) -> Unit,
     onVerPostres: () -> Unit,
     onAbrirPostre: (String) -> Unit,
+    onLinea: (String) -> Unit,
 ) {
+    val estado by viewModel.estado.collectAsState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
@@ -70,7 +76,7 @@ fun InicioScreen(
         drawerContent = {
             ModalDrawerSheet {
                 Text("Master Martini", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(24.dp))
-                pestanas.forEach { p ->
+                (pestanas + pestanaPreferencias).forEach { p ->
                     NavigationDrawerItem(
                         label = { Text(p.titulo) },
                         icon = { Icon(p.icono, contentDescription = null) },
@@ -104,18 +110,25 @@ fun InicioScreen(
                     Text("Hola, ${nombre.trim().substringBefore(" ").ifBlank { "bienvenido" }}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text("¿Qué quieres aprender hoy?", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                item { CursoDestacado(viewModel.destacado, onVer = onAbrir) }
+                estado.error?.let { error ->
+                    item {
+                        Text(error, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(onClick = viewModel::cargar) { Text("Reintentar") }
+                    }
+                }
+                estado.destacado?.let { curso -> item { CursoDestacado(curso, onVer = onAbrir) } }
+                if (estado.populares.isNotEmpty()) {
+                    item { Carrusel("Populares", estado.populares, onAbrir) }
+                }
                 item {
                     Titulo("Líneas de negocio")
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        viewModel.lineasDeNegocio.chunked(2).forEach { fila ->
+                        lineasDeNegocio.entries.chunked(2).forEach { fila ->
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                fila.forEach { linea ->
+                                fila.forEach { (codigo, linea) ->
+                                    // Abre el catálogo con los productos de esa línea.
                                     OutlinedCard(
-                                        onClick = {
-                                            viewModel.seleccionar(null)
-                                            onIr(Rutas.Contenidos)
-                                        },
+                                        onClick = { onLinea(codigo) },
                                         modifier = Modifier.weight(1f).heightIn(min = 72.dp),
                                     ) {
                                         Text(linea, fontWeight = FontWeight.Bold, modifier = Modifier.padding(14.dp))
@@ -125,22 +138,8 @@ fun InicioScreen(
                         }
                     }
                 }
-                item {
-                    Titulo("Recetas recientes")
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(viewModel.recetasRecientes, key = { it.id }) { receta ->
-                            OutlinedCard(
-                                onClick = { onAbrir(receta) },
-                                modifier = Modifier.width(180.dp),
-                            ) {
-                                ImagenContenido(receta.tipo, receta.imagen, Modifier.fillMaxWidth().height(90.dp))
-                                Column(Modifier.padding(12.dp)) {
-                                    Text(receta.titulo, fontWeight = FontWeight.Bold, maxLines = 2)
-                                    Text(receta.detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
+                if (estado.recetasRecientes.isNotEmpty()) {
+                    item { Carrusel("Recetas recientes", estado.recetasRecientes, onAbrir) }
                 }
                 item { InspiracionInternacional(postres, onVerPostres, onAbrirPostre) }
             }
@@ -170,6 +169,22 @@ private fun InspiracionInternacional(estado: PostresUiState, onVerTodo: () -> Un
                         Text(postre.strMeal, fontWeight = FontWeight.Bold, maxLines = 2)
                         postre.pais?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Carrusel(titulo: String, contenidos: List<Contenido>, onAbrir: (Contenido) -> Unit) {
+    Titulo(titulo)
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(contenidos, key = { it.id }) { c ->
+            OutlinedCard(onClick = { onAbrir(c) }, modifier = Modifier.width(180.dp)) {
+                ImagenContenido(c.tipo, c.imagen, Modifier.fillMaxWidth().height(90.dp))
+                Column(Modifier.padding(12.dp)) {
+                    Text(c.titulo, fontWeight = FontWeight.Bold, maxLines = 2)
+                    Text(c.detalle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

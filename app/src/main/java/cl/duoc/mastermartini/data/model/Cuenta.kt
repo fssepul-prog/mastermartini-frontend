@@ -14,6 +14,9 @@ data class Cuenta(
     val estado: String = "ACTIVA",
     val eliminacionProgramadaPara: String? = null,
     val eliminacionPorAdmin: Boolean = false,
+    val direccion: String? = null, // dirección de despacho: se guarda al confirmar el primer pedido
+    val comuna: String? = null,
+    val region: String? = null,
 ) {
     val eliminacionProgramada: Boolean get() = estado == "ELIMINACION_PROGRAMADA"
 }

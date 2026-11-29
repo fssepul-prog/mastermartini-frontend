@@ -3,6 +3,7 @@ package cl.duoc.mastermartini.repository
 import cl.duoc.mastermartini.data.model.CambiarRolSolicitud
 import cl.duoc.mastermartini.data.model.ConfirmarEliminacionSolicitud
 import cl.duoc.mastermartini.data.model.CrearCuentaSolicitud
+import cl.duoc.mastermartini.data.model.DespachoSolicitud
 import cl.duoc.mastermartini.data.model.LoginSolicitud
 import cl.duoc.mastermartini.data.model.RegistroSolicitud
 import cl.duoc.mastermartini.data.model.Rol
@@ -20,6 +21,8 @@ class CuentaRepository(private val api: UsuariosApi) {
         llamarApi { api.programarMiEliminacion(ConfirmarEliminacionSolicitud(correo.trim())) }
 
     suspend fun cancelarMiEliminacion() = llamarApi { api.cancelarMiEliminacion() }
+
+    suspend fun guardarDespacho(datos: DespachoSolicitud) = llamarApi { api.guardarDespacho(datos) }
 
     suspend fun listar() = llamarApi { api.listar() }
 

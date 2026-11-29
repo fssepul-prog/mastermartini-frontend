@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import cl.duoc.mastermartini.navigation.Rutas
+import cl.duoc.mastermartini.data.model.Rol
 import cl.duoc.mastermartini.ui.components.BarraInferior
 import cl.duoc.mastermartini.ui.components.BarraSuperior
 import cl.duoc.mastermartini.ui.components.ImagenInteligente
@@ -57,6 +58,7 @@ fun PerfilScreen(
     onIniciarSesion: () -> Unit,
     onCrearCuenta: () -> Unit,
     onEliminarCuenta: () -> Unit,
+    onMisPedidos: () -> Unit,
 ) {
     val sesion by sesionViewModel.sesion.collectAsState()
     val avisoSesion by sesionViewModel.aviso.collectAsState()
@@ -150,7 +152,11 @@ fun PerfilScreen(
                     Dato("Teléfono", cuenta.telefono?.let { "+56 $it" }.orEmpty())
                     Dato("RUT empresa", cuenta.rutEmpresa.orEmpty())
                     Dato("Negocio", cuenta.tipoNegocio.orEmpty())
+                    Dato("Dirección", cuenta.direccion?.let { "$it, ${cuenta.comuna}, ${cuenta.region}" } ?: "Se pide en tu primera compra")
                 }
+            }
+            if (cuenta.rol == Rol.CLIENTE) {
+                Button(onClick = onMisPedidos, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Mis pedidos") }
             }
 
             SeccionIntereses(preferencias.preferencias.intereses, onIr)
