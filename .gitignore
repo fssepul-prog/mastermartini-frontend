@@ -16,6 +16,7 @@ build/
 *.aab
 *.jks
 *.keystore
+keystore.properties
 
 # Archivos del sistema operativo y registros
 .DS_Store

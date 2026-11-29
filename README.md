@@ -105,7 +105,7 @@ API pública y gratuita de recetas. No pide registro: la `1` de la dirección es
 - Una versión reciente de **Android Studio** (compatible con Android Gradle Plugin 9.4).
 - Un teléfono o emulador con **Android 13 o superior**.
 - Conexión a **internet** para ver los videos.
-- El **backend** corriendo (repositorio `mastermartini-backend`). Desde el emulador, la app lo busca en `http://10.0.2.2` (tu computador).
+- El **backend** corriendo: publicado en AWS EC2 (`http://54.90.118.204`, el que usa el APK de entrega) o en tu computador (repositorio `mastermartini-backend`), que desde el emulador se ve como `http://10.0.2.2` y es la dirección por defecto al ejecutar desde Android Studio.
 
 **Pasos:**
 1. Clona el repositorio:
@@ -124,6 +124,36 @@ API pública y gratuita de recetas. No pide registro: la `1` de la dirección es
 - Para atender pedidos, el administrador crea una cuenta con rol **vendedor** en Cuentas.
 - El administrador por defecto es `admin@mastermartini.local`; su contraseña es la que pusiste en `ADMIN_PASSWORD` del backend.
 - En **Perfil**, prueba la cámara y la galería (en un teléfono real funciona mejor que en el emulador).
+
+## APK firmado
+
+El APK de *release* se firma con una llave propia del proyecto (`mastermartini-release.jks`). La llave y sus contraseñas **no se suben al repositorio**: viven en el computador de quien publica la app.
+
+**Generar el APK firmado:**
+1. Pon la llave `mastermartini-release.jks` en la raíz del proyecto.
+2. Copia `keystore.properties.example` como `keystore.properties` y completa las contraseñas.
+3. Ejecuta:
+   ```bash
+   ./gradlew assembleRelease
+   ```
+4. El APK queda en `app/build/outputs/apk/release/app-release.apk`.
+
+**Comprobar la firma:**
+```bash
+apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+```
+Debe responder `Verifies` y mostrar el certificado `CN=Master Martini, OU=DSY1105, O=Duoc UC`.
+
+- Sin `keystore.properties`, `assembleRelease` genera el APK **sin firmar**: así cualquiera puede compilar el proyecto sin tener la llave.
+- La llave dura 10.000 días. Si se pierde, no se pueden publicar actualizaciones con la misma firma: guarda una copia de la llave y de `keystore.properties` fuera del computador.
+- **¿A qué servidor se conecta?** Lo decide `-PapiUrl` al generar el APK:
+  - Backend publicado en **AWS EC2** (el APK de entrega):
+    ```bash
+    ./gradlew assembleRelease -PapiUrl=http://54.90.118.204
+    ```
+  - Backend en tu computador, visto desde el emulador: sin `-PapiUrl` (usa `http://10.0.2.2`).
+  - Otra dirección (por ejemplo, la IP de tu computador para un teléfono real): agrégala también en `app/src/main/res/xml/network_security_config.xml`, porque los microservicios usan HTTP sin cifrar.
+- Para instalarlo en un emulador que ya tiene la versión de desarrollo, primero desinstala esa versión: Android no reemplaza una app firmada con otra llave.
 
 **Para correr las pruebas automáticas y medir su cobertura:**
 ```bash

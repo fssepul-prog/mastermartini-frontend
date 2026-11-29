@@ -1,7 +1,15 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     jacoco
+}
+
+// Datos de la llave de firma: viven en keystore.properties (fuera del repositorio). Sin ese archivo,
+// el APK de release se genera sin firmar.
+val datosFirma = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { archivo ->
+    Properties().apply { archivo.inputStream().use { load(it) } }
 }
 
 android {
@@ -15,8 +23,21 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        // Dirección del servidor de los microservicios. 10.0.2.2 es el computador visto desde el emulador.
-        buildConfigField("String", "API_URL", "\"http://10.0.2.2\"")
+        // Dirección del servidor de los microservicios. Por defecto 10.0.2.2 (el computador visto desde el emulador);
+        // para el servidor en EC2: ./gradlew assembleRelease -PapiUrl=http://IP_PUBLICA
+        val apiUrl = (findProperty("apiUrl") as String?) ?: "http://10.0.2.2"
+        buildConfigField("String", "API_URL", "\"$apiUrl\"")
+    }
+
+    signingConfigs {
+        if (datosFirma != null) {
+            create("release") {
+                storeFile = rootProject.file(datosFirma.getProperty("storeFile"))
+                storePassword = datosFirma.getProperty("storePassword")
+                keyAlias = datosFirma.getProperty("keyAlias")
+                keyPassword = datosFirma.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -25,6 +46,7 @@ android {
         }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {
